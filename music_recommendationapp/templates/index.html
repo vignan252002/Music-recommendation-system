@@ -1,67 +1,42 @@
 {% load static %}
 {% include 'header.html' %}
 
-<!-- ##### Hero Area Start ##### -->
-<section class="hero-area">
-    <div class="hero-slides owl-carousel">
-        <!-- Single Hero Slide -->
-        <div class="single-hero-slide d-flex align-items-center justify-content-center">
-            <!-- Slide Img -->
-            <div class="slide-img bg-img" style="background-image: url({% static 'img/bg-img/bg-1.jpg' %});"></div>
-            <!-- Slide Content -->
-            <div class="hero-slides-content text-center">
-                <h2 data-animation="fadeInUp" data-delay="100ms">Music <span></span></h2>
-            </div>
-        </div>
-    </div>
-
-    <!-- bg gradients -->
-    <div class="bg-gradients"></div>
-
-    <!-- Slide Down -->
-    <div class="slide-down" id="scrollDown">
-        <h6>Slide Down</h6>
-        <div class="line"></div>
+<section class="tm-hero" style="background-image: url({% static 'img/bg-img/bg-1.jpg' %});">
+    <div class="tm-wrap">
+        <h1>Press play. Find songs that fit you.</h1>
+        <p>Listen to free albums right away. Create an account for playlists and song suggestions.</p>
+        <p class="tm-actions">
+            <a class="tm-btn" href="{% url 'customer_view_free_album' %}"><i class="fa fa-play" aria-hidden="true"></i> Play free music</a>
+            <a class="tm-btn quiet" href="{% url 'customer_registration' %}">Create an account</a>
+        </p>
     </div>
 </section>
-<!-- ##### Hero Area End ##### -->
 
-<!-- ##### About Us Area Start ##### -->
-<div class="about-us-area section-padding-100-0 bg-img bg-overlay" style="background-image: url({% static 'img/bg-img/bg-4.jpg' %});" id="about">
-    <div class="container">
-        <div class="row">
-            <div class="col-12">
-                <div class="section-heading">
-                    <h2>TuneMatch</h2>
-                    <h6>Music recommendation system</h6>
-                </div>
-            </div>
+<main class="tm-wrap tm-section" id="about">
+    <h2>Free albums</h2>
+    {% if albums %}
+    {% include '_album_grid.html' with kind='free' %}
+    {% else %}
+    <p class="tm-empty">The first songs are on their way. Please check back soon.</p>
+    {% endif %}
+</main>
+
+<section class="tm-band">
+    <div class="tm-wrap tm-how">
+        <h2>How TuneMatch picks songs</h2>
+        <div>
+            <h3>What you play</h3>
+            <p>It looks at the singers and categories in your listening history and finds more like them.</p>
         </div>
-
-        <div class="row">
-            <!-- About Thumbnail -->
-            <div class="col-12 col-lg-6">
-                <div class="about-thumbnail mb-100">
-                    <img src="{% static 'img/bg-img/bg-5.jpg' %}" alt="">
-                </div>
-            </div>
-
-            <!-- About Content -->
-            <div class="col-12 col-lg-6">
-                <div class="about-content mb-100">
-                    <h4>Welcome to TuneMatch</h4>
-                    <p>TuneMatch suggests songs that fit your taste. It looks at the singers and categories you listen to, and at the keywords you save.</p>
-
-                    <p>Keyword matching uses <strong>TF-IDF</strong> and <strong>cosine similarity</strong> to find similar tracks. An optional mood feature uses <strong>DeepFace</strong> to detect emotion from a webcam image and suggest songs to match.</p>
-
-                    <p>You can also build playlists and look back at your listening history.</p>
-
-                    <img src="{% static 'img/core-img/signature.png' %}" alt="signature">
-                </div>
-            </div>
+        <div>
+            <h3>What you search for</h3>
+            <p>Your saved keywords are matched to tracks with TF-IDF and cosine similarity.</p>
+        </div>
+        <div>
+            <h3>How you feel</h3>
+            <p>An optional mood feature uses DeepFace to read emotion from a webcam picture.</p>
         </div>
     </div>
-</div>
-<!-- ##### About Us Area End ##### -->
+</section>
 
 {% include 'footer.html' %}

@@ -8,7 +8,8 @@ from django.contrib.auth.hashers import make_password
 from .passwords import find_account
 
 def index(request):
-    return render(request, 'index.html', {})
+    albums = FreeAlbum.objects.annotate(song_count=Count("freesong")).filter(song_count__gt=0).order_by("-id")[:8]
+    return render(request, 'index.html', {"albums": albums})
 
 def about(request):
     return render(request, 'about.html', {})
@@ -26,28 +27,43 @@ def contact(request):
     return render(request, "contact.html", {"msg": msg, "form": form})
 
 
-from django.db.models import Q
-from .models import Keyword, Song, FreeSong
+from django.db.models import Count, Q
+from django.http import HttpResponse, HttpResponseForbidden
+from django.views.decorators.http import require_POST
 
 
+# --- Playing music ---
+def show_songs(request, songs, kind, heading, **extra):
+    """The song list with its player. Every song on the page is in the player's queue."""
+    songs = list(songs)
+    queue = [{"id": s.id, "title": s.title, "singer": s.singer, "file": s.file.url, "cover": s.album.image.url}
+             for s in songs]
+    return render(request, "songs.html", {"songs": songs, "queue": queue, "kind": kind, "heading": heading, **extra})
 
+def show_album(request, album, songs, kind, **extra):
+    details = [album.production, album.language, album.year]
+    return show_songs(request, songs.select_related("album").order_by("id"), kind, album.title, cover=album.image.url,
+                      details=" · ".join(str(d) for d in details if d), album=album, **extra)
 
-def play_song(request, id):
-    song = FreeSong.objects.get(id=id)
+def save_listen(request, song, kind):
     email = request.session.get('email')
-
     if email:
         CustomerListenHistory.objects.create(
-            customer_email=email,
-            song_id=song.id,
-            album_id=song.album.id,
-            song_title=song.title,
-            singers=song.singer,         # NEW: Saving the singer
-            category=song.category,      # NEW: Saving the category
-            song_type="free"
-        )
+            customer_email=email, song_id=song.id, album_id=song.album_id, song_title=song.title,
+            singers=song.singer, category=song.category, song_type=kind)
 
-    return render(request, 'play_song.html', {'song': song})
+def play_song(request, id):
+    song = get_object_or_404(FreeSong, id=id)
+    save_listen(request, song, "free")
+    return show_album(request, song.album, song.album.freesong_set, "free", start=song.id)
+
+@require_POST
+def song_played(request, kind, id):
+    """The player calls this when it moves to another song without loading a new page."""
+    if kind == "premium" and not has_active_subscription(request):
+        return HttpResponseForbidden()
+    save_listen(request, get_object_or_404(Song if kind == "premium" else FreeSong, id=id), kind)
+    return HttpResponse(status=204)
 
 #<------------------------------------Admin----------------------------------------------------->
 #<------------------------------------Admin----------------------------------------------------->
@@ -86,14 +102,19 @@ def admin_login(request):
         if find_account(Admin, email, password):
             request.session.cycle_key()
             request.session["admin_email"] = email
-            return render(request, "admin_home.html", {"msg": "Login Successful"})
+            return admin_home(request)
         else:
             return render(request, "admin_login.html", {"msg": "Email And Password Does Not Match"})
     return render(request, "admin_login.html", {})
 
 @admin_required
 def admin_home(request):
-    return render(request, "admin_home.html", {})
+    return render(request, "admin_home.html", {"counts": [
+        ("Free songs", FreeSong.objects.count(), "view_free_album"),
+        ("Premium songs", Song.objects.count(), "view_album"),
+        ("Customers", Customer.objects.count(), "view_customer"),
+        ("Waiting for approval", Customer.objects.filter(status="pending").count(), "view_customer"),
+    ]})
 
 def admin_logout(request):
     request.session.flush()
@@ -146,194 +167,122 @@ def admin_view_subscribers(request):
     today = timezone.now().date()
     return render(request, "admin_view_subscribers.html", {"subscribers": subscribers, "today": today})
 
+# --- Adding and changing music ---
+def music_form(request, form, heading, **extra):
+    return render(request, "music_form.html", {
+        "form": form, "heading": heading, "categories": Category.objects.order_by("category"), **extra})
+
+def save_album(request, form_class, heading, next_page, album=None):
+    form = form_class(request.POST or None, request.FILES or None, instance=album)
+    if form.is_valid():
+        saved = form.save(commit=False)
+        if album is None:
+            saved.email = request.session["admin_email"]
+            saved.tracks = 0  # the pages count the songs themselves
+        saved.save()
+        messages.success(request, f"{saved.title} is saved." + ("" if album else " Now add its first song."))
+        return redirect(next_page, saved.id)
+    return music_form(request, form, heading)
+
+def save_song(request, form_class, song, next_page):
+    new = song.pk is None
+    album = song.album
+    last = type(song).objects.filter(album=album).last() if new else None
+    form = form_class(request.POST or None, request.FILES or None, instance=song,
+                      initial={"singer": last.singer, "category": last.category, "director": last.director} if last else {})
+    if form.is_valid():
+        saved = form.save()
+        messages.success(request, f"{saved.title} is saved.")
+        return redirect(request.path) if new and "another" in request.POST else redirect(next_page, album.id)
+    return music_form(request, form, f"Add a song to {album.title}" if new else "Edit song", is_song=True, new=new)
+
 # --- Premium Albums & Songs ---
 @admin_required
 def add_album(request):
-    email = request.session.get("admin_email")
-    if request.method == 'POST':
-        form = AlbumForm(request.POST, request.FILES)
-        try:
-            if form.is_valid():
-                image = form.cleaned_data.get('image')
-                if image and not image.content_type.startswith('image/'):
-                    return render(request, "add_album.html", {"email": email, "msg": "Please upload a valid image file."})
-                form.save()
-                return redirect("/view_album")
-            else:
-                return render(request, "add_album.html", {"email": email, "msg": "Form is not valid."})
-        except Exception as e:
-            print(e)
-            return render(request, "add_album.html", {"email": email, "msg": "Error during album creation."})
-    return render(request, "add_album.html", {"email": email})
+    return save_album(request, AlbumForm, "New premium album", "add_song")
 
 @admin_required
 def view_album(request):
-    album = Album.objects.all()
-    return render(request, "view_album.html", {"album": album})
+    albums = Album.objects.annotate(song_count=Count("song")).order_by("-id")
+    return render(request, "albums.html", {"admin": True, "albums": albums, "kind": "premium", "heading": "Premium albums"})
 
 @admin_required
 def edit_album(request, id):
-    album = Album.objects.get(id=id)
-    return render(request, "edit_album.html", {"x": album})
-
-@admin_required
-def update_album(request):
-    if request.method == "POST":
-        id = request.POST["id"]
-        user = Album.objects.get(id=id)
-        form = AlbumForm(request.POST, request.FILES, instance=user)
-        if form.is_valid():
-            form.save()
-            return redirect('/view_album')
-    return redirect('/view_album')
+    album = get_object_or_404(Album, id=id)
+    return save_album(request, AlbumForm, "Edit album", "view_song", album)
 
 @admin_required
 def delete_album(request, id):
-    album = Album.objects.get(id=id)
-    album.delete()
-    return redirect('/view_album')
+    get_object_or_404(Album, id=id).delete()
+    return redirect("view_album")
 
 @admin_required
 def add_song(request, id):
-    email = request.session.get("admin_email")
-    album = Album.objects.get(id=id)
-    category = Category.objects.all()
-    if request.method == "POST":
-        form = SongForm(request.POST, request.FILES)
-        print(form.errors)
-        try:
-            if form.is_valid():
-                form.save()
-                return redirect("/view_song/{}".format(album.id))
-        except Exception as e:
-            print(e)
-            return render(request, "add_song.html", {"category": category, "album": album, "msg": "Song Not Added"})
-    return render(request, "add_song.html", {"category": category, "album": album,"Email":email})
+    album = get_object_or_404(Album, id=id)
+    return save_song(request, SongForm, Song(album=album), "view_song")
 
 @admin_required
-def view_song(request, id):
-    song = Song.objects.filter(album_id=id)
-    return render(request, "view_song.html", {"song": song})
+def view_song(request, id, start=None):
+    album = get_object_or_404(Album, id=id)
+    return show_album(request, album, album.song_set, "premium", admin=True, start=start)
 
 @admin_required
 def edit_song(request, id):
-    song = Song.objects.get(id=id)
-    category = Category.objects.all()
-    return render(request, "edit_song.html", {"x": song, "category": category})
-
-@admin_required
-def update_song(request):
-    if request.method == "POST":
-        id = request.POST["id"]
-        user = Song.objects.get(id=id)
-        form = SongForm(request.POST, request.FILES, instance=user)
-        album_id = user.album_id
-        if form.is_valid():
-            form.save()
-            return redirect('/view_song/{}'.format(album_id))
-        return redirect('/view_song/{}'.format(album_id))
+    return save_song(request, SongForm, get_object_or_404(Song, id=id), "view_song")
 
 @admin_required
 def delete_song(request, id):
-    song = Song.objects.get(id=id)
+    song = get_object_or_404(Song, id=id)
     song.delete()
-    return redirect('/view_song/{}'.format(song.album_id))
+    return redirect("view_song", song.album_id)
 
 @admin_required
 def admin_view_play_song(request, id):
-    song = Song.objects.get(id=id)
-    return render(request, 'admin_view_play_song.html', {'song': song})
+    return view_song(request, get_object_or_404(Song, id=id).album_id, start=id)
 
 # --- Free Albums & Songs ---
 @admin_required
 def add_free_album(request):
-    email = request.session.get("admin_email")
-    if request.method == 'POST':
-        form = FreeAlbumForm(request.POST, request.FILES)
-        try:
-            if form.is_valid():
-                form.save()
-                return redirect("/view_free_album")
-        except Exception as e:
-            print(e)
-            return render(request, "add_free_album.html", {"email": email, "msg": "Error"})
-    return render(request, "add_free_album.html", {"email": email})
+    return save_album(request, FreeAlbumForm, "New free album", "add_free_song")
 
 @admin_required
 def view_free_album(request):
-    album = FreeAlbum.objects.all()
-    return render(request, "view_free_album.html", {"album": album})
+    albums = FreeAlbum.objects.annotate(song_count=Count("freesong")).order_by("-id")
+    return render(request, "albums.html", {"admin": True, "albums": albums, "kind": "free", "heading": "Free albums"})
 
 @admin_required
 def free_edit_album(request, id):
-    album = FreeAlbum.objects.get(id=id)
-    return render(request, "free_edit_album.html", {"x": album})
-
-@admin_required
-def free_update_album(request):
-    if request.method == "POST":
-        id = request.POST["id"]
-        user = FreeAlbum.objects.get(id=id)
-        form = FreeAlbumForm(request.POST, request.FILES, instance=user)
-        if form.is_valid():
-            form.save()
-            return redirect('/view_free_album')
-    return redirect('/view_free_album')
+    album = get_object_or_404(FreeAlbum, id=id)
+    return save_album(request, FreeAlbumForm, "Edit album", "view_free_song", album)
 
 @admin_required
 def free_delete_album(request, id):
-    album = FreeAlbum.objects.get(id=id)
-    album.delete()
-    return redirect('/view_free_album')
+    get_object_or_404(FreeAlbum, id=id).delete()
+    return redirect("view_free_album")
 
 @admin_required
 def add_free_song(request, id):
-    album = FreeAlbum.objects.get(id=id)
-    category = Category.objects.all()
-    if request.method == "POST":
-        form = FreeSongForm(request.POST, request.FILES)
-        try:
-            if form.is_valid():
-                form.save()
-                return redirect("/view_free_song/{}".format(album.id))
-        except Exception as e:
-            print(e)
-            return render(request, "add_free_song.html", {"category": category, "album": album, "msg": "Song Not Added"})
-    return render(request, "add_free_song.html", {"category": category, "album": album})
+    album = get_object_or_404(FreeAlbum, id=id)
+    return save_song(request, FreeSongForm, FreeSong(album=album), "view_free_song")
 
 @admin_required
-def view_free_song(request, id):
-    song = FreeSong.objects.filter(album_id=id)
-    return render(request, "view_free_song.html", {"song": song})
+def view_free_song(request, id, start=None):
+    album = get_object_or_404(FreeAlbum, id=id)
+    return show_album(request, album, album.freesong_set, "free", admin=True, start=start)
 
 @admin_required
 def free_edit_song(request, id):
-    song = FreeSong.objects.get(id=id)
-    category = Category.objects.all()
-    return render(request, "free_edit_song.html", {"x": song, "category": category})
-
-@admin_required
-def free_update_song(request):
-    if request.method == "POST":
-        id = request.POST["id"]
-        user = FreeSong.objects.get(id=id)
-        form = FreeSongForm(request.POST, request.FILES, instance=user)
-        album_id = user.album_id
-        if form.is_valid():
-            form.save()
-            return redirect('/view_free_song/{}'.format(album_id))
-        return redirect('/view_free_song/{}'.format(album_id))
+    return save_song(request, FreeSongForm, get_object_or_404(FreeSong, id=id), "view_free_song")
 
 @admin_required
 def free_delete_song(request, id):
-    song = FreeSong.objects.get(id=id)
+    song = get_object_or_404(FreeSong, id=id)
     song.delete()
-    return redirect('/view_free_song/{}'.format(song.album_id))
+    return redirect("view_free_song", song.album_id)
 
 @admin_required
 def admin_view_free_play_song(request, id):
-    song = FreeSong.objects.get(id=id)
-    return render(request, 'admin_view_free_play_song.html', {'song': song})
+    return view_free_song(request, get_object_or_404(FreeSong, id=id).album_id, start=id)
 
 # --- Categories ---
 @admin_required
@@ -593,7 +542,19 @@ def verify_otp(request):
     return render(request, 'verify_otp.html', {'email': email})
 
 def customer_home(request):
-    return render(request, "customer_home.html", {})
+    customer = signed_in_customer(request)
+    if customer is None:
+        return redirect('customer_login')
+    recent, seen = [], set()
+    for item in CustomerListenHistory.objects.filter(customer_email=customer.email)[:40]:
+        if (item.song_type, item.song_id) not in seen and len(recent) < 5:
+            seen.add((item.song_type, item.song_id))
+            recent.append(item)
+    return render(request, "customer_home.html", {
+        "customer": customer, "recent": recent, "subscribed": has_active_subscription(request),
+        "free_albums": FreeAlbum.objects.annotate(song_count=Count("freesong")).filter(song_count__gt=0).order_by("-id")[:4],
+        "premium_albums": Album.objects.annotate(song_count=Count("song")).filter(song_count__gt=0).order_by("-id")[:4],
+    })
 
 def customer_logout(request):
     request.session.flush()
@@ -673,90 +634,52 @@ def has_active_subscription(request):
 
 # --- Premium Content (Restricted) ---
 
+def show_albums(request, model, songs, kind):
+    """Albums that have songs, searched by album, song or singer."""
+    text = request.GET.get("q", "").strip()
+    albums = model.objects.filter(**{f"{songs}__isnull": False})
+    if text:
+        albums = albums.filter(Q(title__icontains=text) | Q(**{f"{songs}__title__icontains": text})
+                               | Q(**{f"{songs}__singer__icontains": text}))
+    albums = model.objects.filter(id__in=albums.values("id")).annotate(song_count=Count(songs)).order_by("-id")
+    return render(request, "albums.html", {
+        "albums": albums, "kind": kind, "text": text, "heading": f"{kind.capitalize()} albums"})
+
 def customer_view_album(request):
     if not has_active_subscription(request):
-        messages.warning(request,
-                         "Premium Content: You are not subscribed. Please purchase a plan to access these albums.")
-        return redirect('customer_view_plans')  # Redirects to your plans page
+        messages.warning(request, "Choose a plan to open premium albums.")
+        return redirect('customer_view_plans')
+    return show_albums(request, Album, "song", "premium")
 
-    album = Album.objects.all()
-    return render(request, "customer_view_album.html", {"album": album})
-
+def show_premium_album(request, album, start=None):
+    email = request.session['email']
+    return show_album(request, album, album.song_set, "premium", start=start,
+                      my_folders=UserPlaylist.objects.filter(customer_email=email),
+                      saved_song_ids=set(Playlist.objects.filter(customer_email=email).values_list('song_id', flat=True)))
 
 def customer_view_song(request, id):
     if not has_active_subscription(request):
-        messages.warning(request,
-                         "Premium Content: You are not subscribed. Please purchase a plan to view these songs.")
+        messages.warning(request, "Choose a plan to open premium albums.")
         return redirect('customer_view_plans')
-
-    email = request.session.get('email')
-    song = Song.objects.filter(album_id=id)
-
-    my_folders = []
-    saved_song_ids = []  # <--- NEW: List to hold the IDs of songs they already saved
-
-    if email:
-        my_folders = UserPlaylist.objects.filter(customer_email=email)
-        # Fetch IDs of all songs this user has saved in ANY folder
-        saved_song_ids = Playlist.objects.filter(customer_email=email).values_list('song_id', flat=True)
-
-    return render(request, "customer_view_song.html", {
-        "song": song,
-        "my_folders": my_folders,
-        "saved_song_ids": list(saved_song_ids)  # <--- NEW: Pass it to the template
-    })
-
-from .models import CustomerListenHistory # Ensure this is imported at the top
+    return show_premium_album(request, get_object_or_404(Album, id=id))
 
 def customer_view_song_play(request, id):
     if not has_active_subscription(request):
-        messages.warning(request, "Premium Content: You are not subscribed. Please purchase a plan to play this song.")
+        messages.warning(request, "Choose a plan to play premium songs.")
         return redirect('customer_view_plans')
-
-    song = Song.objects.get(id=id)
-    email = request.session.get('email')
-
-    if email:
-        CustomerListenHistory.objects.create(
-            customer_email=email,
-            song_id=song.id,
-            album_id=song.album.id,
-            song_title=song.title,
-            singers=song.singer,         # NEW: Saving the singer
-            category=song.category,      # NEW: Saving the category
-            song_type="premium"
-        )
-
-    return render(request, 'customer_view_song_play.html', {'song': song})
+    song = get_object_or_404(Song, id=id)
+    save_listen(request, song, "premium")
+    return show_premium_album(request, song.album, start=song.id)
 
 
 # --- Free Content (Unrestricted) ---
 
 def customer_view_free_album(request):
-    album = FreeAlbum.objects.all()
-    return render(request, "customer_view_free_album.html", {"album": album})
-
+    return show_albums(request, FreeAlbum, "freesong", "free")
 
 def customer_view_free_song(request, id):
-    song = FreeSong.objects.filter(album_id=id)
-    return render(request, "customer_view_free_song.html", {"song": song})
-
-
-def customer_view_login_free_album(request):
-    albums = FreeAlbum.objects.all()
-    return render(request, "customer_view_login_free_album.html", {"albums": albums})
-
-
-def customer_view_login_free_song(request):
-    albums = FreeAlbum.objects.all()
-    return render(request, "customer_view_login_free_song.html", {"albums": albums})
-
-def search(request):
-    if request.method == 'POST':
-        title = request.POST["title"]
-        count = Album.objects.filter(title=title)
-        return render(request, 'customer_view_album.html', {'album': count})
-    return render(request, 'customer_view_album.html', {})
+    album = get_object_or_404(FreeAlbum, id=id)
+    return show_album(request, album, album.freesong_set, "free")
 
 
 # <------------------------------------ Playlist Management ------------------------------------>
@@ -788,12 +711,13 @@ def view_playlist_songs(request, folder_id):
     email = request.session.get('email')
     folder = get_object_or_404(UserPlaylist, id=folder_id, customer_email=email)
 
-    playlist_items = Playlist.objects.filter(user_playlist=folder).select_related('song')
-
-    return render(request, "customer_playlist.html", {
-        "playlist_items": playlist_items,
-        "folder": folder
-    })
+    items = Playlist.objects.filter(user_playlist=folder).select_related('song__album').order_by('id')
+    songs = []
+    for item in items:
+        item.song.playlist_item = item.id
+        songs.append(item.song)
+    return show_songs(request, songs, "premium", folder.name, folder=folder, details="Playlist",
+                      cover=songs[0].album.image.url if songs else None)
 
 
 def add_to_playlist(request, id):
@@ -830,14 +754,6 @@ def remove(request, id):
     previous_url = request.META.get('HTTP_REFERER')
     return redirect(previous_url if previous_url else '/my_playlists')
 
-
-def customer_playlist_play(request, id):
-    if not has_active_subscription(request):
-        messages.warning(request, "Premium Feature: You need an active subscription to play these songs.")
-        return redirect('customer_view_plans')
-
-    song = get_object_or_404(Song, id=id)
-    return render(request, 'customer_playlist_play.html', {'song': song})
 
 # --- Subscriptions & Plans ---
 def customer_view_plans(request):

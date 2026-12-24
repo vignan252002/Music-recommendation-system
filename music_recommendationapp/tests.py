@@ -1,12 +1,21 @@
-from io import StringIO
+import tempfile
+from datetime import timedelta
+from io import BytesIO, StringIO
 
 from django.contrib.auth.hashers import check_password
 from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
+from PIL import Image
 
-from .models import Admin, Customer, Keyword, Subscribers, Subscription
+from .media import serve_media
+from .models import (
+    Admin, Album, Category, Customer, CustomerListenHistory, FreeAlbum, FreeSong, Keyword, Song, Subscribers,
+    Subscription, UserPlaylist,
+)
 
 DETAILS = {
     "fullname": "Test User", "email": "test@example.com", "password": "first-pass-1",
@@ -100,8 +109,8 @@ class PasswordTests(TestCase):
         customer = self.make_customer()
         pages = [reverse(name) for name in (
             "admin_home", "admin_change_password", "view_customer", "view_contact", "admin_view_subscribers",
-            "add_album", "view_album", "update_album", "update_song", "add_free_album", "view_free_album",
-            "free_update_album", "free_update_song", "add_category", "view_category", "add_plan", "view_plan")]
+            "add_album", "view_album", "add_free_album", "view_free_album",
+            "add_category", "view_category", "add_plan", "view_plan")]
         pages += [reverse(name, args=[customer.id]) for name in (
             "admin_delete_customer", "edit_album", "delete_album", "add_song", "view_song", "edit_song",
             "delete_song", "admin_view_play_song", "free_edit_album", "free_delete_album", "add_free_song",
@@ -157,3 +166,154 @@ class PasswordTests(TestCase):
         self.assertEqual(Subscribers.objects.get().customer_email, customer.email)
         self.sign_in("admin@example.com", key="admin_email")
         self.assertContains(self.client.get(reverse("admin_view_subscribers")), "Test Bank")
+
+
+def cover(name="cover.png"):
+    data = BytesIO()
+    Image.new("RGB", (20, 20), "purple").save(data, "PNG")
+    return SimpleUploadedFile(name, data.getvalue(), "image/png")
+
+
+def audio(name="song.mp3", size=2000):
+    return SimpleUploadedFile(name, b"0" * size, "audio/mpeg")
+
+
+class MusicTests(TestCase):
+    """The admin adds music and customers play it."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.enterClassContext(override_settings(MEDIA_ROOT=folder.name))
+
+    def sign_in(self, email="test@example.com", key="email"):
+        session = self.client.session
+        session[key] = email
+        session.save()
+
+    def add_music(self, free=True, songs=("First",)):
+        """Add an album and its songs through the admin pages."""
+        self.sign_in("admin@example.com", "admin_email")
+        kind = "free_" if free else ""
+        self.client.post(reverse(f"add_{kind}album"), {"title": "Morning", "year": 2024, "image": cover()})
+        album = (FreeAlbum if free else Album).objects.latest("id")
+        for title in songs:
+            self.client.post(reverse(f"add_{kind}song", args=[album.id]),
+                             {"title": title, "singer": "Asha", "category": "Folk", "file": audio(f"{title}.mp3")})
+        return album
+
+    def subscribe(self, email="test@example.com"):
+        plan = Subscription.objects.create(email="a@example.com", title="Monthly", months=1, cost=99, discount=0)
+        today = timezone.localdate()
+        Subscribers.objects.create(customer_email=email, subscription=plan, startdate=today,
+                                   enddate=today + timedelta(days=30), holder_name="T", bank_name="B")
+
+    def test_admin_adds_music_with_no_category_yet(self):
+        for free in (True, False):
+            with self.subTest(free=free):
+                album = self.add_music(free)
+                song = (FreeSong if free else Song).objects.get()
+                self.assertEqual((song.album_id, song.title, album.email), (album.id, "First", "admin@example.com"))
+        self.assertEqual(Category.objects.get().category, "Folk")
+
+    def test_admin_sees_why_a_song_was_not_saved(self):
+        album = self.add_music(songs=())
+        details = {"title": "Bad", "singer": "Asha", "category": "Folk"}
+        for file in (audio("notes.txt"), audio("empty.mp3", 0), None):
+            with self.subTest(file=file and file.name):
+                page = self.client.post(reverse("add_free_song", args=[album.id]), {**details, **({"file": file} if file else {})})
+                self.assertContains(page, "errorlist")
+        self.assertFalse(FreeSong.objects.exists())
+
+    def test_admin_edits_a_song_and_keeps_its_file(self):
+        self.add_music()
+        song = FreeSong.objects.get()
+        self.client.post(reverse("free_edit_song", args=[song.id]), {"title": "New name", "singer": "Asha", "category": "folk"})
+        changed = FreeSong.objects.get()
+        self.assertEqual((changed.title, changed.file.name, changed.category), ("New name", song.file.name, "Folk"))
+
+    def test_admin_edits_and_deletes(self):
+        for free in (True, False):
+            with self.subTest(free=free):
+                album = self.add_music(free)
+                song = album.freesong_set.get() if free else album.song_set.get()
+                edit, view = ("free_edit_album", "view_free_song") if free else ("edit_album", "view_song")
+                self.client.post(reverse(edit, args=[album.id]), {"title": "Evening", "year": 2025})
+                album.refresh_from_db()
+                self.assertEqual((album.title, album.year, bool(album.image)), ("Evening", 2025, True))
+                self.assertContains(self.client.get(reverse(view, args=[album.id])), "First")
+                self.client.get(reverse("free_delete_song" if free else "delete_song", args=[song.id]))
+                self.assertNotContains(self.client.get(reverse(view, args=[album.id])), "First")
+
+    def test_visitor_plays_a_free_song_from_the_home_page(self):
+        album = self.add_music(songs=("First", "Second"))
+        self.client.get(reverse("admin_logout"))
+        self.assertContains(self.client.get(reverse("index")), reverse("customer_view_free_song", args=[album.id]))
+        songs = list(FreeSong.objects.all())
+        page = self.client.get(reverse("play_song", args=[songs[1].id]))
+        for song in songs:
+            self.assertContains(page, song.file.url)
+        self.assertContains(self.client.get(reverse("customer_view_free_song", args=[album.id])), songs[0].file.url)
+        self.assertFalse(CustomerListenHistory.objects.exists())
+
+    def test_playing_is_saved_in_history(self):
+        self.add_music(songs=("First", "Second"))
+        self.sign_in()
+        first, second = FreeSong.objects.all()
+        self.client.get(reverse("play_song", args=[first.id]))
+        self.client.post(reverse("song_played", args=["free", second.id]))
+        self.assertEqual(sorted(CustomerListenHistory.objects.values_list("song_title", "song_type")),
+                         [("First", "free"), ("Second", "free")])
+
+    def test_premium_songs_need_a_plan(self):
+        album = self.add_music(free=False)
+        song = Song.objects.get()
+        Customer.objects.create(**DETAILS)
+        self.sign_in()
+        pages = [reverse("customer_view_album"), reverse("customer_view_song", args=[album.id]),
+                 reverse("customer_view_song_play", args=[song.id])]
+        for page in pages:
+            self.assertRedirects(self.client.get(page), reverse("customer_view_plans"))
+        self.assertEqual(self.client.post(reverse("song_played", args=["premium", song.id])).status_code, 403)
+        self.assertNotContains(self.client.get(reverse("customer_home")), song.file.url)
+        self.subscribe()
+        self.assertContains(self.client.get(pages[0]), "Morning")
+        for page in pages[1:]:
+            self.assertContains(self.client.get(page), song.file.url)
+
+    def test_playlist_plays_its_songs(self):
+        self.add_music(free=False)
+        song = Song.objects.get()
+        self.sign_in()
+        self.subscribe()
+        self.client.post(reverse("my_playlists"), {"playlist_name": "Road trip"})
+        folder = UserPlaylist.objects.get()
+        self.client.post(reverse("add_to_playlist", args=[song.id]), {"playlist_id": folder.id})
+        self.assertContains(self.client.get(reverse("view_playlist_songs", args=[folder.id])), song.file.url)
+
+    def test_search_finds_part_of_a_name(self):
+        self.add_music()
+        for text, found in (("morn", True), ("first", True), ("asha", True), ("zzz", False)):
+            with self.subTest(text=text):
+                page = self.client.get(reverse("customer_view_free_album"), {"q": text})
+                (self.assertContains if found else self.assertNotContains)(page, "Morning")
+
+    def test_missing_music_is_not_found(self):
+        self.sign_in("admin@example.com", "admin_email")
+        self.sign_in()
+        self.subscribe()
+        for name in ("play_song", "customer_view_free_song", "customer_view_song", "customer_view_song_play",
+                     "add_song", "add_free_song", "view_song", "edit_album", "free_edit_song"):
+            with self.subTest(page=name):
+                self.assertEqual(self.client.get(reverse(name, args=[999])).status_code, 404)
+
+    def test_part_of_a_song_can_be_requested(self):
+        self.add_music()
+        name = FreeSong.objects.get().file.name
+        request = RequestFactory().get("/", headers={"Range": "bytes=100-199"})
+        part = serve_media(request, name)
+        self.assertEqual((part.status_code, len(part.content), part["Content-Range"]), (206, 100, "bytes 100-199/2000"))
+        beyond = serve_media(RequestFactory().get("/", headers={"Range": "bytes=5000-"}), name)
+        self.assertEqual(beyond.status_code, 416)

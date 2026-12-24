@@ -1,0 +1,96 @@
+{% load static %}
+{% if admin %}{% include 'admin_header.html' %}{% else %}{% include 'customer_header.html' %}{% endif %}
+
+<main class="tm-wrap tm-page tm-has-player">
+    <div class="tm-album-head">
+        {% if cover %}<img src="{{ cover }}" alt="">{% endif %}
+        <div>
+            <h1>{{ heading }}</h1>
+            <p class="tm-muted">{% if details %}{{ details }} · {% endif %}{{ songs|length }} song{{ songs|length|pluralize }}</p>
+            <p class="tm-actions">
+                {% if songs %}<button type="button" class="tm-btn" id="play-all"><i class="fa fa-play" aria-hidden="true"></i> Play</button>{% endif %}
+                {% if admin %}
+                <a class="tm-btn quiet" href="{% if kind == 'free' %}{% url 'add_free_song' album.id %}{% else %}{% url 'add_song' album.id %}{% endif %}">Add a song</a>
+                {% elif folder %}
+                <a class="tm-btn quiet" href="{% url 'my_playlists' %}">All playlists</a>
+                {% else %}
+                <a class="tm-btn quiet" href="{% if kind == 'free' %}{% url 'customer_view_free_album' %}{% else %}{% url 'customer_view_album' %}{% endif %}">All albums</a>
+                {% endif %}
+            </p>
+        </div>
+    </div>
+    {% include '_messages.html' %}
+
+    {% if songs %}
+    <ol class="tm-songs">
+        {% for song in songs %}
+        <li>
+            <button type="button" class="tm-song" data-song="{{ forloop.counter0 }}">
+                <span class="tm-num"><span>{{ forloop.counter }}</span><i class="fa fa-play" aria-hidden="true"></i><b aria-hidden="true"><s></s><s></s><s></s></b></span>
+                <span class="tm-names"><strong>{{ song.title }}</strong><span class="tm-muted">{{ song.singer }}{% if song.director %} · {{ song.director }}{% endif %}</span></span>
+                <span class="tm-cat">{{ song.category }}</span>
+            </button>
+            {% if admin %}
+            <span class="tm-links">
+                {% if kind == 'free' %}
+                <a href="{% url 'free_edit_song' song.id %}">Edit</a>
+                <a class="danger" href="{% url 'free_delete_song' song.id %}" onclick="return confirm('Delete this song?')">Delete</a>
+                {% else %}
+                <a href="{% url 'edit_song' song.id %}">Edit</a>
+                <a class="danger" href="{% url 'delete_song' song.id %}" onclick="return confirm('Delete this song?')">Delete</a>
+                {% endif %}
+            </span>
+            {% elif folder %}
+            <span class="tm-links"><a class="danger" href="{% url 'remove' song.playlist_item %}">Remove</a></span>
+            {% elif kind == 'premium' %}
+            <span class="tm-links">
+                {% if song.id in saved_song_ids %}<span class="tm-muted">Saved</span>{% endif %}
+                {% if my_folders %}
+                <form action="{% url 'add_to_playlist' song.id %}" method="post">
+                    {% csrf_token %}
+                    <select name="playlist_id" aria-label="Playlist for {{ song.title }}" required>
+                        <option value="">Add to playlist</option>
+                        {% for item in my_folders %}<option value="{{ item.id }}">{{ item.name }}</option>{% endfor %}
+                    </select>
+                    <button>Add</button>
+                </form>
+                {% else %}
+                <a href="{% url 'my_playlists' %}">Make a playlist</a>
+                {% endif %}
+            </span>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+
+    <section class="tm-player" id="player" aria-label="Music player" data-start="{{ start|default:'' }}"{% if not admin and request.session.email %} data-played="{% url 'song_played' kind 0 %}"{% endif %}>
+        <div class="tm-now">
+            <img alt="" id="now-cover">
+            <span><strong id="now-title"></strong><span class="tm-muted" id="now-singer" aria-live="polite"></span></span>
+        </div>
+        <div class="tm-controls">
+            <button type="button" id="previous" aria-label="Previous song"><i class="fa fa-step-backward" aria-hidden="true"></i></button>
+            <button type="button" id="toggle" aria-label="Play"><i class="fa fa-play" aria-hidden="true"></i></button>
+            <button type="button" id="next" aria-label="Next song"><i class="fa fa-step-forward" aria-hidden="true"></i></button>
+        </div>
+        <div class="tm-time">
+            <span id="time">0:00</span>
+            <input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="Position in song">
+            <span id="length">0:00</span>
+        </div>
+        <label class="tm-volume"><i class="fa fa-volume-up" aria-hidden="true"></i><span class="sr-only">Volume</span>
+            <input type="range" id="volume" min="0" max="1" step="0.05" value="1"></label>
+    </section>
+    {% csrf_token %}
+    {{ queue|json_script:"queue" }}
+    {% elif folder %}
+    <p class="tm-empty">This playlist is empty. Open a premium album and choose “Add to playlist” beside a song.</p>
+    {% elif admin %}
+    <p class="tm-empty">This album has no songs yet. Visitors will see it after you add one.</p>
+    {% else %}
+    <p class="tm-empty">This album has no songs yet.</p>
+    {% endif %}
+</main>
+
+{% include 'footer.html' %}
+{% if songs %}<script src="{% static 'js/player.js' %}"></script>{% endif %}

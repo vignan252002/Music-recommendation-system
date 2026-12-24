@@ -1,0 +1,28 @@
+{# Needs albums and kind. locked sends the visitor to the plans page. #}
+<ul class="tm-grid">
+    {% for album in albums %}
+    <li>
+        <a class="tm-album" href="{% if locked %}{% url 'customer_view_plans' %}{% elif admin and kind == 'free' %}{% url 'view_free_song' album.id %}{% elif admin %}{% url 'view_song' album.id %}{% elif kind == 'free' %}{% url 'customer_view_free_song' album.id %}{% else %}{% url 'customer_view_song' album.id %}{% endif %}">
+            <span class="tm-cover">
+                <img src="{{ album.image.url }}" alt="" loading="lazy">
+                <i class="fa {% if locked %}fa-lock{% elif admin %}fa-list{% else %}fa-play{% endif %}" aria-hidden="true"></i>
+            </span>
+            <strong>{{ album.title }}</strong>
+            <span class="tm-muted">{{ album.song_count }} song{{ album.song_count|pluralize }}{% if album.language %} · {{ album.language }}{% endif %}</span>
+        </a>
+        {% if admin %}
+        <p class="tm-links">
+            {% if kind == 'free' %}
+            <a href="{% url 'add_free_song' album.id %}">Add song</a>
+            <a href="{% url 'free_edit_album' album.id %}">Edit</a>
+            <a class="danger" href="{% url 'free_delete_album' album.id %}" onclick="return confirm('Delete this album and all its songs?')">Delete</a>
+            {% else %}
+            <a href="{% url 'add_song' album.id %}">Add song</a>
+            <a href="{% url 'edit_album' album.id %}">Edit</a>
+            <a class="danger" href="{% url 'delete_album' album.id %}" onclick="return confirm('Delete this album and all its songs?')">Delete</a>
+            {% endif %}
+        </p>
+        {% endif %}
+    </li>
+    {% endfor %}
+</ul>

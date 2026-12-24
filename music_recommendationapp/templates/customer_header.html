@@ -4,116 +4,71 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <!-- The above 4 meta tags *must* come first in the head; any other head content must come *after* these tags -->
-
-    <!-- Title -->
-    <title>TuneMatch | Music Recommendations</title>
-
-    <!-- Favicon -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if heading %}{{ heading }} | {% endif %}TuneMatch</title>
     <link rel="icon" href="{% static 'img/core-img/favicon.ico' %}">
-
-    <!-- Core Stylesheet -->
     <link rel="stylesheet" href="{% static 'style.css' %}">
-
+    <link rel="stylesheet" href="{% static 'tunematch.css' %}">
 </head>
 
 <body>
-    <!-- ##### Preloader ##### -->
-    <div class="preloader d-flex align-items-center justify-content-center">
-        <div class="circle-preloader">
-            <img src="{% static 'img/core-img/compact-disc.png' %}" alt="">
-        </div>
-    </div>
-
-    <!-- ##### Header Area Start ##### -->
     <header class="header-area">
-        <!-- Navbar Area -->
         <div class="musica-main-menu">
             <div class="classy-nav-container breakpoint-off">
                 <div class="container-fluid">
-                    <!-- Menu -->
                     <nav class="classy-navbar justify-content-between" id="musicaNav">
-
-                        <!-- Nav brand -->
-                        <a href="{% url 'customer_home' %}" style="color:white; font-size:30px; ">TuneMatch</a>
-
-                        <!-- Navbar Toggler -->
+                        <a class="tm-brand" href="{% if request.session.email %}{% url 'customer_home' %}{% else %}{% url 'index' %}{% endif %}">TuneMatch</a>
                         <div class="classy-navbar-toggler">
                             <span class="navbarToggler"><span></span><span></span><span></span></span>
                         </div>
-
-                        <!-- Menu -->
                         <div class="classy-menu">
-
-                            <!-- close btn -->
                             <div class="classycloseIcon">
                                 <div class="cross-wrap"><span class="top"></span><span class="bottom"></span></div>
                             </div>
-
-                            <!-- Nav Start -->
                             <div class="classynav">
                                 <ul>
+{% if request.session.email %}
                                     <li><a href="{% url 'customer_home' %}">Home</a></li>
-
-
-
-                                    <li class="nav-item dropdown">
-                                        <a href="#">Music</a>
-                                        <ul class="dropdown" style="white-space: nowrap;  overflow: hidden;">
-                                            <li style="margin-left:-10px;"><a href="{% url 'home' %}">Recommended(Online)</a></li>
-                                            <li style="margin-left:-10px;"><a href="{% url 'recommended_songs' %}">Recommended(Offline)</a></li>
-                                            <li style="margin-left:-10px;"><a href="{% url 'emotion_camera' %}">Emotion</a></li>
-                                        </ul>
-                                    </li>
-
-                                     <li><a href="#">Albums</a>
+                                    <li><a href="{% url 'customer_view_free_album' %}">Free music</a></li>
+                                    <li><a href="{% url 'customer_view_album' %}">Premium</a></li>
+                                    <li><a href="#">For you</a>
                                         <ul class="dropdown">
-                                            <li><a href="{% url 'customer_view_free_album' %}">Free Album</a></li>
-                                            <li style="margin-left:-10px;"><a href="{% url 'customer_view_album' %}">Paid Album</a></li>
-
+                                            <li><a href="{% url 'recommended_songs' %}">Recommended songs</a></li>
+                                            <li><a href="{% url 'home' %}">Discover tracks</a></li>
+                                            <li><a href="{% url 'emotion_camera' %}">Match my mood</a></li>
+                                            <li><a href="{% url 'view_keyword' %}">My keywords</a></li>
+                                            <li><a href="{% url 'add_keyword' %}">Add a keyword</a></li>
                                         </ul>
                                     </li>
-                                      <li><a href="#">Keyword</a>
+                                    <li><a href="#">Library</a>
                                         <ul class="dropdown">
-                                            <li><a href="{% url 'add_keyword' %}">Add Keyword</a></li>
-                                    <li><a href="{% url 'view_keyword' %}">View Keyword</a></li>
+                                            <li><a href="{% url 'my_playlists' %}">My playlists</a></li>
+                                            <li><a href="{% url 'customer_listening_history' %}">Listening history</a></li>
                                         </ul>
                                     </li>
-                                    <li><a href="#">Playlist</a>
-                                        <ul class="dropdown">
-                                            <li><a href="{% url 'customer_playlist' %}">Playlist</a></li>
-                                            <li><a href="{% url 'customer_listening_history' %}">My History</a></li>
-                                        </ul>
-                                    </li>
-                                    <li><a href="#">Plans</a>
-                                        <ul class="dropdown">
-                                            <li><a href="{% url 'customer_view_history' %}">My Subscription</a></li>
-                                            <li><a href="{% url 'customer_view_plans' %}">View Plans</a></li>
-
-                                        </ul>
-                                    </li>
-
-
-
-                                    <li><a href="#">My Account</a>
+                                    <li><a href="#">Account</a>
                                         <ul class="dropdown">
                                             <li><a href="{% url 'customer_profile' %}">Profile</a></li>
-                                            <li><a href="{% url 'customer_change_password' %}">Change Password</a></li>
-                                            <li><a href="{% url 'customer_logout' %}">Logout</a></li>
-
+                                            <li><a href="{% url 'customer_view_plans' %}">Plans</a></li>
+                                            <li><a href="{% url 'customer_view_history' %}">My subscription</a></li>
+                                            <li><a href="{% url 'customer_change_password' %}">Change password</a></li>
+                                            <li><a href="{% url 'customer_logout' %}">Log out</a></li>
                                         </ul>
                                     </li>
+{% else %}
+                                    <li><a href="{% url 'index' %}">Home</a></li>
+                                    <li><a href="{% url 'customer_view_free_album' %}">Free music</a></li>
+                                    <li><a href="{% url 'about' %}">About</a></li>
+                                    <li><a href="{% url 'contact' %}">Contact</a></li>
+                                    <li><a href="{% url 'customer_login' %}">Log in</a></li>
+                                    <li><a href="{% url 'customer_registration' %}">Register</a></li>
+                                    <li><a href="{% url 'admin_login' %}">Admin</a></li>
+{% endif %}
                                 </ul>
-
                             </div>
-                            <!-- Nav End -->
                         </div>
                     </nav>
                 </div>
             </div>
         </div>
     </header>
-    <!-- ##### Header Area End ##### -->

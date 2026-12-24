@@ -1,36 +1,17 @@
-<br><br>
 {% load static %}
+<footer class="tm-footer">
+    <div class="tm-wrap">
+        <!-- Link back to Colorlib can't be removed. Template is licensed under CC BY 3.0. -->
+        <p>&copy; {% now "Y" %} TuneMatch. Design based on Musica by <a href="https://colorlib.com" target="_blank" rel="noopener">Colorlib</a>.</p>
+        <p><a href="{% url 'about' %}">About</a> <a href="{% url 'contact' %}">Contact</a></p>
+    </div>
+</footer>
 
-<footer class="footer-area section-gap bg-dark p-5">
-				<div class="container">
-					<div class="row">
-<div class="col-md-12 text-center">
-
-								<p class="footer-text">
-									<!-- Link back to Colorlib can't be removed. Template is licensed under CC BY 3.0. -->
-Copyright &copy;<script>document.write(new Date().getFullYear());</script> TuneMatch. Design based on Musica by <a href="https://colorlib.com" target="_blank" rel="noopener">Colorlib</a>.
-								</p>
-							</div>
-						</div>
-
-
-					</div>
-			</footer>
-    <!-- ##### Footer Area Start ##### -->
-
-    <!-- ##### All Javascript Script ##### -->
-    <!-- jQuery-2.2.4 js -->
-    <script src="{% static 'js/jquery/jquery-2.2.4.min.js' %}"></script>
-    <!-- Popper js -->
-    <script src="{% static 'js/bootstrap/popper.min.js' %}"></script>
-    <!-- Bootstrap js -->
-    <script src="{% static 'js/bootstrap/bootstrap.min.js' %}"></script>
-    <!-- All Plugins js -->
-    <script src="{% static 'js/plugins/plugins.js' %}"></script>
-    <!-- Active js -->
-    <script src="{% static 'js/active.js' %}"></script>
+<script src="{% static 'js/jquery/jquery-2.2.4.min.js' %}"></script>
+<script src="{% static 'js/bootstrap/popper.min.js' %}"></script>
+<script src="{% static 'js/bootstrap/bootstrap.min.js' %}"></script>
+<script src="{% static 'js/plugins/plugins.js' %}"></script>
+<script src="{% static 'js/active.js' %}"></script>
 </body>
 
 </html>
-
-

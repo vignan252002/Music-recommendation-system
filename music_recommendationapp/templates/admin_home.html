@@ -1,56 +1,25 @@
 {% load static %}
 {% include 'admin_header.html' %}
-    <!-- ##### Hero Area Start ##### -->
-    <section class="hero-area">
-        <div class="hero-slides owl-carousel">
-            <div class="single-hero-slide d-flex align-items-center justify-content-center">
-                <!-- Slide Img -->
-                <div class="slide-img bg-img" style="background-image: url({% static 'img/bg-img/bg-3.jpg' %});"></div>
-                <!-- Slide Content -->
-                <div class="hero-slides-content text-center">
-                    <p data-animation="fadeInUp" data-delay="300ms">Home</p>
-                </div>
-            </div>
 
-        </div>
-        <!-- bg gradients -->
-        <div class="bg-gradients"></div>
+<main class="tm-wrap tm-page">
+    <h1>Manage TuneMatch</h1>
+    {% include '_messages.html' %}
 
-        <!-- Slide Down -->
-        <div class="slide-down" id="scrollDown">
-            <h6>Slide Down</h6>
-            <div class="line"></div>
-        </div>
+    <ul class="tm-counts">
+        {% for label, count, page in counts %}
+        <li><a href="{% url page %}"><strong>{{ count }}</strong>{{ label }}</a></li>
+        {% endfor %}
+    </ul>
+
+    <section class="tm-section">
+        <h2>Add music</h2>
+        <p>Make an album first, then add songs to it. Visitors can play free albums without an account. Premium albums need a plan.</p>
+        <p class="tm-actions">
+            <a class="tm-btn" href="{% url 'add_free_album' %}">New free album</a>
+            <a class="tm-btn quiet" href="{% url 'add_album' %}">New premium album</a>
+        </p>
+        <p class="tm-muted">Only add songs you own or that are free to share.</p>
     </section>
+</main>
 
-<div class="bg-gradients"></div>
-    <!-- ##### Breadcumb Area End ##### -->
-
-    <!-- ##### About Us Area Start ##### -->
-    <div class="about-us-area section-padding-100-0">
-        <div class="container">
-            <div class="row">
-                <!-- About Thumbnail -->
-                <div class="col-12 col-lg-6">
-                    <div class="about-thumbnail mb-100">
-                        <img src="{% static 'img/bg-img/bg-7.jpg' %}" alt="">
-                    </div>
-                </div>
-                <!-- About Content -->
-                <div class="col-12 col-lg-6">
-                    <div class="about--content mb-100">
-                        <h4>Hello, <br>Welcome to TuneMatch admin</h4>
-                        <p>Use the menu to manage the website.</p>
-                        <!-- Key Notes -->
-                        <ul class="key-notes">
-                            <li><div class="check"><img src="{% static 'img/core-img/check.png' %}" alt=""></div> Approve and manage customers</li>
-                            <li><div class="check"><img src="{% static 'img/core-img/check.png' %}" alt=""></div> Add albums and songs</li>
-                            <li><div class="check"><img src="{% static 'img/core-img/check.png' %}" alt=""></div> Organise categories</li>
-                            <li><div class="check"><img src="{% static 'img/core-img/check.png' %}" alt=""></div> Manage plans and subscribers</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
 {% include 'footer.html' %}

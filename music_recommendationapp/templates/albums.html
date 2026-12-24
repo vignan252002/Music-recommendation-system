@@ -1,0 +1,30 @@
+{% load static %}
+{% if admin %}{% include 'admin_header.html' %}{% else %}{% include 'customer_header.html' %}{% endif %}
+
+<main class="tm-wrap tm-page">
+    <div class="tm-title">
+        <h1>{{ heading }}</h1>
+        {% if admin %}
+        <a class="tm-btn" href="{% if kind == 'free' %}{% url 'add_free_album' %}{% else %}{% url 'add_album' %}{% endif %}">New album</a>
+        {% else %}
+        <form class="tm-search" role="search">
+            <label class="sr-only" for="q">Search albums, songs or singers</label>
+            <input type="search" id="q" name="q" value="{{ text }}" placeholder="Album, song or singer">
+            <button class="tm-btn">Search</button>
+        </form>
+        {% endif %}
+    </div>
+    {% include '_messages.html' %}
+
+    {% if albums %}
+    {% include '_album_grid.html' %}
+    {% elif text %}
+    <p class="tm-empty">Nothing matches “{{ text }}”. Try part of a name, or <a href="{{ request.path }}">see all albums</a>.</p>
+    {% elif admin %}
+    <p class="tm-empty">There are no {{ kind }} albums yet. Choose New album to add the first one.</p>
+    {% else %}
+    <p class="tm-empty">There are no {{ kind }} songs yet. Please check back soon.</p>
+    {% endif %}
+</main>
+
+{% include 'footer.html' %}

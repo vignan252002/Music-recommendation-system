@@ -1,57 +1,52 @@
 {% load static %}
 {% include 'customer_header.html' %}
 
-<!-- ##### Hero Area Start ##### -->
-<section class="hero-area">
-    <div class="hero-slides owl-carousel">
+<main class="tm-wrap tm-page">
+    <h1>Hello, {{ customer.fullname }}</h1>
+    {% include '_messages.html' %}
 
-        <div class="single-hero-slide d-flex align-items-center justify-content-center">
-            <!-- Slide Img -->
-            <div class="slide-img bg-img" style="background-image: url({% static 'img/bg-img/bg-3.jpg' %});"></div>
-            <!-- Slide Content -->
-            <div class="hero-slides-content text-center">
-                <p data-animation="fadeInUp" data-delay="300ms">Welcome Back, {{msg}}!</p>
-            </div>
-        </div>
+    {% if recent %}
+    <section class="tm-section">
+        <h2>Play again</h2>
+        <ul class="tm-chips">
+            {% for item in recent %}
+            <li><a href="{% if item.song_type == 'premium' %}{% url 'customer_view_song_play' item.song_id %}{% else %}{% url 'play_song' item.song_id %}{% endif %}">
+                <i class="fa fa-play" aria-hidden="true"></i>
+                <span><strong>{{ item.song_title }}</strong><span class="tm-muted">{{ item.singers }}</span></span>
+            </a></li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
 
-    </div>
+    <section class="tm-section">
+        <h2>Free albums <a href="{% url 'customer_view_free_album' %}">See all</a></h2>
+        {% if free_albums %}
+        {% include '_album_grid.html' with albums=free_albums kind='free' %}
+        {% else %}
+        <p class="tm-empty">There are no free songs yet. Please check back soon.</p>
+        {% endif %}
+    </section>
 
-    <!-- bg gradients -->
-    <div class="bg-gradients"></div>
+    {% if premium_albums %}
+    <section class="tm-section">
+        <h2>Premium albums <a href="{% if subscribed %}{% url 'customer_view_album' %}{% else %}{% url 'customer_view_plans' %}{% endif %}">{% if subscribed %}See all{% else %}See plans{% endif %}</a></h2>
+        {% if subscribed %}
+        {% include '_album_grid.html' with albums=premium_albums kind='premium' %}
+        {% else %}
+        {% include '_album_grid.html' with albums=premium_albums kind='premium' locked=True %}
+        {% endif %}
+    </section>
+    {% endif %}
 
-    <!-- Slide Down -->
-    <div class="slide-down" id="scrollDown">
-        <h6>Slide Down</h6>
-        <div class="line"></div>
-    </div>
-</section>
-
-<!-- ##### About Us Area Start ##### -->
-<div class="about-us-area section-padding-100-0">
-    <div class="container">
-        <div class="row">
-            <!-- About Thumbnail -->
-            <div class="col-12 col-lg-6">
-                <div class="about-thumbnail mb-100">
-                    <img src="{% static 'img/bg-img/bg-7.jpg' %}" alt="">
-                </div>
-            </div>
-            <!-- About Content -->
-            <div class="col-12 col-lg-6">
-                <div class="about--content mb-100">
-                    <h4>Hello {{msg}},<br>Welcome to TuneMatch</h4>
-                    <p>Play a few songs and save some keywords, then open Recommended in the Music menu to see your suggestions.</p>
-                    <!-- Key Notes -->
-                    <ul class="key-notes">
-                        <li><div class="check"><img src="{% static 'img/core-img/check.png' %}" alt=""></div> Song suggestions from your history and keywords</li>
-                        <li><div class="check"><img src="{% static 'img/core-img/check.png' %}" alt=""></div> Free and premium albums</li>
-                        <li><div class="check"><img src="{% static 'img/core-img/check.png' %}" alt=""></div> Your own playlists</li>
-                        <li><div class="check"><img src="{% static 'img/core-img/check.png' %}" alt=""></div> Your listening history</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+    <section class="tm-section">
+        <h2>Suggestions for you</h2>
+        <p>Play a few songs and save some keywords. The more you add, the more there is to match.</p>
+        <p class="tm-actions">
+            <a class="tm-btn" href="{% url 'recommended_songs' %}">See recommended songs</a>
+            <a class="tm-btn quiet" href="{% url 'add_keyword' %}">Add a keyword</a>
+        </p>
+    </section>
+</main>
 
 {% include 'footer.html' %}
