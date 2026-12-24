@@ -1,0 +1,8 @@
+<ul class="tm-tiles">
+    {% for item in new_categories %}
+    <li><a href="{% url 'new_songs' item.slug %}">
+        <span class="tm-fan" aria-hidden="true">{% for cover in item.covers %}<img src="{{ cover }}" alt="" loading="lazy">{% endfor %}</span>
+        <strong>{{ item.name }}</strong>
+    </a></li>
+    {% endfor %}
+</ul>

@@ -18,7 +18,7 @@
         current = (index + songs.length) % songs.length;
         const song = songs[current];
         audio.src = song.file;
-        $('now-cover').src = song.cover;
+        $('now-cover').src = $('back-cover').src = song.cover;
         $('now-title').textContent = song.title;
         $('now-singer').textContent = song.singer;
         $('time').textContent = $('length').textContent = '0:00';
@@ -99,6 +99,24 @@
     $('next').addEventListener('click', next);
     $('play-all').addEventListener('click', () => playSong(0));
     rows.forEach((row, i) => row.addEventListener('click', () => i === current && audio.currentTime ? toggle() : playSong(i)));
+
+    // Full screen: the same player grows, and the page behind it cannot be reached meanwhile.
+    const behind = [...bar.parentElement.children, ...document.querySelectorAll('.header-area, .tm-footer')].filter((part) => part !== bar);
+    function setFull(on) {
+        const change = () => {
+            bar.classList.toggle('full', on);
+            document.body.classList.toggle('tm-full-open', on);
+            behind.forEach((part) => { part.inert = on; });
+            $('art').setAttribute('aria-expanded', on);
+            $(on ? 'close-full' : 'art').focus({preventScroll: true});
+        };
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (document.startViewTransition && !still) document.startViewTransition(change); else change();
+    }
+    $('art').addEventListener('click', () => setFull(!bar.classList.contains('full')));
+    $('close-full').addEventListener('click', () => setFull(false));
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && bar.classList.contains('full')) setFull(false); });
+
     if ('mediaSession' in navigator) {
         navigator.mediaSession.setActionHandler('previoustrack', previous);
         navigator.mediaSession.setActionHandler('nexttrack', next);

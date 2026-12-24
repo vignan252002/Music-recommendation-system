@@ -1,9 +1,14 @@
 {% load static %}
 {% include 'header.html' %}
 
-<section class="tm-hero" style="background-image: url({% static 'img/bg-img/bg-1.jpg' %});">
+<section class="tm-hero{% if wall %} has-wall{% endif %}" style="background-image: url({% static 'img/bg-img/bg-1.jpg' %});">
+    {% if wall %}
+    <div class="tm-wall" aria-hidden="true">
+        {% for column in wall %}<div>{% for cover in column %}<img src="{{ cover }}" alt="">{% endfor %}{% for cover in column %}<img src="{{ cover }}" alt="">{% endfor %}</div>{% endfor %}
+    </div>
+    {% endif %}
     <div class="tm-wrap">
-        <h1>Press play. Find songs that fit you.</h1>
+        <h1><span style="--i:0">Press</span> <span style="--i:1">play.</span> <span style="--i:2">Find</span> <span style="--i:3">songs</span> <span style="--i:4">that</span> <span style="--i:5">fit</span> <span style="--i:6">you.</span></h1>
         <p>Listen to free albums right away. Create an account for playlists and song suggestions.</p>
         <p class="tm-actions">
             <a class="tm-btn" href="{% url 'customer_view_free_album' %}"><i class="fa fa-play" aria-hidden="true"></i> Play free music</a>
@@ -17,7 +22,7 @@
     <section class="tm-new">
         <h2>New Indian songs of {{ new_year }}</h2>
         <p>Pick a category to hear short previews.</p>
-        {% include '_new_song_categories.html' %}
+        {% include '_new_song_tiles.html' %}
     </section>
     {% endif %}
 

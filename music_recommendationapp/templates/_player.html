@@ -1,8 +1,11 @@
 <section class="tm-player" id="player" aria-label="Music player" data-start="{{ start|default:'' }}"{% if kind and not admin and request.session.email %} data-played="{% url 'song_played' kind 0 %}"{% endif %}>
+    <img class="tm-back-cover" alt="" id="back-cover">
+    <button type="button" class="tm-close" id="close-full" aria-label="Close full screen player"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>
     <div class="tm-now">
-        <img alt="" id="now-cover">
+        <button type="button" class="tm-art" id="art" aria-label="Full screen player" aria-expanded="false"><img alt="" id="now-cover"><i class="fa fa-expand" aria-hidden="true"></i></button>
         <span><strong id="now-title"></strong><span class="tm-muted" id="now-singer" aria-live="polite"></span></span>
     </div>
+    <div class="tm-bars" aria-hidden="true">{% for bar in "123456789012345678901234" %}<s></s>{% endfor %}</div>
     <div class="tm-controls">
         <button type="button" id="previous" aria-label="Previous song"><i class="fa fa-step-backward" aria-hidden="true"></i></button>
         <button type="button" id="toggle" aria-label="Play"><i class="fa fa-play" aria-hidden="true"></i></button>

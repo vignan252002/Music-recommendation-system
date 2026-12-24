@@ -14,7 +14,8 @@ from django.utils.text import slugify
 
 def index(request):
     albums = FreeAlbum.objects.annotate(song_count=Count("freesong")).filter(song_count__gt=0).order_by("-id")[:8]
-    return render(request, 'index.html', {"albums": albums, **new_song_menu()})
+    menu = new_song_menu()
+    return render(request, 'index.html', {"albums": albums, "wall": cover_wall(menu["new_categories"]), **menu})
 
 def read_new_songs():
     """This year's Indian songs by category, saved by "manage.py update_new_songs"."""
@@ -26,7 +27,17 @@ def read_new_songs():
 def new_song_menu(saved=None):
     saved = saved or read_new_songs()
     return {"new_year": saved["year"],
-            "new_categories": [{"name": name, "slug": slugify(name)} for name in saved["categories"]]}
+            "new_categories": [{"name": name, "slug": slugify(name), "covers": song_covers(songs)[:3]}
+                               for name, songs in saved["categories"].items()]}
+
+def song_covers(songs):
+    """Each cover once. Songs from the same film often share one."""
+    return list(dict.fromkeys(song["cover"] for song in songs))
+
+def cover_wall(categories):
+    """Three columns of covers for the home page, taken from every category in turn."""
+    covers = list(dict.fromkeys(c["covers"][i] for i in range(3) for c in categories if len(c["covers"]) > i))
+    return [covers[i::3][:6] for i in range(3)] if len(covers) >= 9 else []
 
 def new_songs(request, category=None):
     saved = read_new_songs()
@@ -43,7 +54,7 @@ def new_songs(request, category=None):
              for s in songs]
     return render(request, "new_songs.html", {
         "heading": f"New {names[category]} songs of {saved['year']}", "songs": songs, "queue": queue,
-        "current": category, **new_song_menu(saved)})
+        "covers": song_covers(songs)[:3], "current": category, **new_song_menu(saved)})
 
 def about(request):
     return render(request, 'about.html', {})

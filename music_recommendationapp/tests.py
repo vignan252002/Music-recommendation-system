@@ -343,6 +343,18 @@ class MusicTests(TestCase):
             self.assertEqual(self.client.get(reverse("index")).status_code, 200)
             self.assertEqual(self.client.get(reverse("new_songs")).status_code, 404)
 
+    def test_home_page_shows_a_wall_of_covers(self):
+        saved = {"year": "2026", "categories": {name: [
+            {"id": n, "title": "T", "singer": "S", "link": "l", "preview": "p", "cover": f"https://example.com/{name}{n // 2}.jpg"}
+            for n in range(8)] for name in ("A", "B", "C")}}
+        with patch("music_recommendationapp.views.read_new_songs", return_value=saved):
+            page = self.client.get(reverse("index"))
+            self.assertEqual([len(column) for column in page.context["wall"]], [3, 3, 3])
+            self.assertContains(page, "has-wall")
+            self.assertContains(self.client.get(reverse("new_songs")), 'id="close-full"')
+        with patch("music_recommendationapp.views.read_new_songs", return_value={"year": "", "categories": {}}):
+            self.assertNotContains(self.client.get(reverse("index")), "has-wall")
+
     def test_new_song_list_leaves_out_old_foreign_and_remixed_songs(self):
         def song(number, name, released="2026-05-01T00:00:00Z", genre="Telugu"):
             return {"trackId": number, "trackName": name, "artistName": "Singer", "artistId": 1, "releaseDate": released,
