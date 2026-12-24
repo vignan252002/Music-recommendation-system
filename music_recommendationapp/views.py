@@ -415,8 +415,10 @@ def admin_update_customer_status(request, id, status):
 #<------------------------------------------------------------Customer------------------------------------------->
 #<------------------------------------------------------------Customer------------------------------------------->
 
+import os
 import random
 import pandas as pd
+from django.conf import settings
 from datetime import timedelta
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -436,7 +438,7 @@ from music_recommendationapp.forms import (
 
 # --- ML Recommendation Engine ---
 # Load and vectorize CSV (Executed once when module loads)
-df = pd.read_csv('tracks.csv')
+df = pd.read_csv(os.path.join(settings.BASE_DIR, 'tracks.csv'))
 df['combined'] = df['track_name'].astype(str) + ' ' + df['artist_name'].astype(str) + ' ' + df['album_name'].astype(str)
 vectorizer = TfidfVectorizer(stop_words='english')
 tfidf_matrix = vectorizer.fit_transform(df['combined'])
@@ -1161,15 +1163,24 @@ def recommended_songs(request):
 import json
 import base64
 import numpy as np
-import cv2
-from deepface import DeepFace
 from django.http import JsonResponse
+
+# Mood detection needs large packages that a free web host has no room for.
+# Without them, the rest of the site still works.
+try:
+    import cv2
+    from deepface import DeepFace
+except ImportError:
+    cv2 = DeepFace = None
 from django.views.decorators.csrf import csrf_exempt
 from .models import Song
 
 
 @csrf_exempt
 def emotion_recommendation(request):
+    if DeepFace is None:
+        return JsonResponse({'status': 'error', 'message': 'Mood detection is not available on this website.'})
+
     if request.method == 'POST':
         try:
             # 1. Parse the incoming image from the webcam
@@ -1217,6 +1228,9 @@ def emotion_recommendation(request):
     return JsonResponse({'status': 'error', 'message': 'Invalid request method'})
 
 def ai_mood_matcher(request):
+    if DeepFace is None:
+        return render(request, 'emotion_unavailable.html')
+
     # Optional: Block free users from using the AI feature
     if not has_active_subscription(request):
         messages.warning(request, "Premium Feature: Subscribe to use the AI Mood Matcher.")

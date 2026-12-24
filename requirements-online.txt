@@ -1,0 +1,6 @@
+# Packages for the online version, which has no MySQL or mood detection
+Django==5.2.1
+python-dotenv
+pandas
+scikit-learn
+pillow

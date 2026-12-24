@@ -63,6 +63,16 @@ Hash any passwords that are still stored as plain text:
 python manage.py hash_passwords
 ```
 
+## Run it online
+
+Set `ONLINE_HOST` in `.env` to the website address. The site then uses SQLite and turns off debug pages. Install the smaller package list:
+
+```
+pip install -r requirements-online.txt
+```
+
+Mood detection is switched off online because DeepFace is too large for free hosting.
+
 ## Run the tests
 
 ```
