@@ -228,6 +228,24 @@ a:hover { color: var(--text); }
 .alert-danger, .alert-warning { border-color: var(--accent); }
 .breakpoint-on .classynav ul li a { background: transparent !important; border-color: var(--line) !important; }
 
+/* Small touches: album glow, Play button, ring while a song loads */
+.tm-album { transition: transform .25s ease-out; }
+.tm-cover { transition: box-shadow .25s ease-out; }
+.tm-cover i { transition: transform .25s ease-out; }
+.tm-album:hover .tm-cover, .tm-album:focus-visible .tm-cover { box-shadow: 0 14px 34px -8px rgba(255, 107, 107, .5); }
+.tm-btn, .tm-controls #toggle { transition: background-color .2s, box-shadow .2s, transform .2s ease-out; }
+.tm-btn:not(.quiet):hover { box-shadow: 0 8px 24px -6px rgba(255, 107, 107, .65) !important; }
+.tm-controls #toggle { position: relative; }
+.tm-controls #toggle:hover { background: #ff8a88; box-shadow: 0 0 0 6px rgba(255, 107, 107, .18); }
+.tm-controls #toggle::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--premium); opacity: 0; transition: opacity .2s .15s; }
+.tm-player.loading #toggle::after { opacity: 1; animation: tm-spin .8s linear infinite; }
+@keyframes tm-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .tm-album:hover { transform: translateY(-5px); }
+  .tm-album:hover .tm-cover i { transform: scale(1.12); }
+  .tm-btn:active, .tm-controls #toggle:active { transform: scale(.95); }
+}
+
 @media (max-width: 1000px) {
   .tm-player { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; }
   .tm-time { grid-column: 1 / -1; order: 3; }

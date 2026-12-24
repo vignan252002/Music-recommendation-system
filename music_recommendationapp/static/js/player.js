@@ -31,8 +31,12 @@
         }
     }
 
+    const loading = (on) => bar.classList.toggle('loading', on);
+
     function play() {
+        loading(true);
         audio.play().catch((problem) => {
+            if (problem.name === 'NotAllowedError') loading(false);
             // The browser may wait for a click before it allows sound. The Play button is ready for that.
             if (problem.name === 'NotSupportedError') failed();
         });
@@ -40,7 +44,7 @@
 
     function playSong(index) { load(index); play(); }
 
-    function failed() { $('now-singer').textContent = 'This song could not be played.'; }
+    function failed() { loading(false); $('now-singer').textContent = 'This song could not be played.'; }
 
     function showState() {
         const playing = !audio.paused;
@@ -61,6 +65,9 @@
     audio.addEventListener('play', showState);
     audio.addEventListener('pause', showState);
     audio.addEventListener('playing', saveListen);
+    audio.addEventListener('playing', () => loading(false));
+    audio.addEventListener('pause', () => loading(false));
+    audio.addEventListener('waiting', () => loading(!audio.paused));
     audio.addEventListener('error', failed);
     audio.addEventListener('ended', () => { if (current + 1 < songs.length) playSong(current + 1); });
     audio.addEventListener('loadedmetadata', () => {
