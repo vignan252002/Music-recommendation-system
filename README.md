@@ -1,4 +1,4 @@
-# Music Recommendation System
+# TuneMatch: Music Recommendation System
 
 A Django web app that suggests songs from a listener's history, saved keywords and mood. **Status: in progress.**
 

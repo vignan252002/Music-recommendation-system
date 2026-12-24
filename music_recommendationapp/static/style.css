@@ -1919,6 +1919,18 @@ img {
   .musica-tabs-content .tab-content h6 {
     font-size: 18px; }
 
+/* Phones: a shorter banner, so forms and content are visible sooner */
+@media only screen and (max-width: 767px) {
+  .single-hero-slide {
+    height: 260px;
+    padding-top: 60px; }
+  .slide-down {
+    display: none; }
+  .section-padding-100,
+  .section-padding-100-0 {
+    padding-top: 50px; }
+}
+
 /* ====== The End ====== */
 
 /*# sourceMappingURL=style.css.map */
