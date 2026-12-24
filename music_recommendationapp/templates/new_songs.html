@@ -1,0 +1,31 @@
+{% load static %}
+{% include 'customer_header.html' %}
+
+<main class="tm-wrap tm-page tm-has-player">
+    <h1>{{ heading }}</h1>
+    {% include '_new_song_categories.html' %}
+    <div class="tm-title">
+        <p class="tm-muted">{{ songs|length }} song{{ songs|length|pluralize }} · short official previews, provided courtesy of iTunes</p>
+        <button type="button" class="tm-btn" id="play-all"><i class="fa fa-play" aria-hidden="true"></i> Play previews</button>
+    </div>
+
+    <ol class="tm-songs">
+        {% for song in songs %}
+        <li>
+            <button type="button" class="tm-song has-cover" data-song="{{ forloop.counter0 }}">
+                <span class="tm-num"><span>{{ forloop.counter }}</span><i class="fa fa-play" aria-hidden="true"></i><b aria-hidden="true"><s></s><s></s><s></s></b></span>
+                <img src="{{ song.cover }}" alt="" width="52" height="52" loading="lazy">
+                <span class="tm-names"><strong>{{ song.title }}</strong><span class="tm-muted">{{ song.singer }}</span></span>
+            </button>
+            <span class="tm-links">
+                <a href="{{ song.link }}" target="_blank" rel="noopener" aria-label="Full song on Apple Music: {{ song.title }}">Apple Music</a>
+                <a href="https://www.youtube.com/results?search_query={{ song.search|urlencode:'' }}" target="_blank" rel="noopener" aria-label="Find on YouTube: {{ song.title }}">YouTube</a>
+            </span>
+        </li>
+        {% endfor %}
+    </ol>
+    {% include '_player.html' %}
+</main>
+
+{% include 'footer.html' %}
+<script src="{% static 'js/player.js' %}"></script>

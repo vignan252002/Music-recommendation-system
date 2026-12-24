@@ -19,9 +19,9 @@
                     <nav class="classy-navbar justify-content-between" id="musicaNav">
                         <div class="tm-lead">
                             {% if request.session.email %}
-                            {% url 'customer_home' as home %}{% include '_back.html' with area='customer' %}
+                            {% url 'customer_home' as home %}{% include '_back.html' %}
                             {% else %}
-                            {% url 'index' as home %}{% include '_back.html' with area='visitor' %}
+                            {% url 'index' as home %}{% include '_back.html' %}
                             {% endif %}
                             <a class="tm-brand" href="{% if request.session.email %}{% url 'customer_home' %}{% else %}{% url 'index' %}{% endif %}">TuneMatch</a>
                         </div>
@@ -36,6 +36,7 @@
                                 <ul>
 {% if request.session.email %}
                                     <li><a href="{% url 'customer_home' %}">Home</a></li>
+                                    <li><a href="{% url 'new_songs' %}">New songs</a></li>
                                     <li><a href="{% url 'customer_view_free_album' %}">Free music</a></li>
                                     <li><a href="{% url 'customer_view_album' %}">Premium</a></li>
                                     <li><a href="#">For you</a>
@@ -64,6 +65,7 @@
                                     </li>
 {% else %}
                                     <li><a href="{% url 'index' %}">Home</a></li>
+                                    <li><a href="{% url 'new_songs' %}">New songs</a></li>
                                     <li><a href="{% url 'customer_view_free_album' %}">Free music</a></li>
                                     <li><a href="{% url 'about' %}">About</a></li>
                                     <li><a href="{% url 'contact' %}">Contact</a></li>

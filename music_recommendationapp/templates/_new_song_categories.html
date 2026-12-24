@@ -1,0 +1,5 @@
+<ul class="tm-tabs">
+    {% for item in new_categories %}
+    <li><a href="{% url 'new_songs' item.slug %}"{% if item.slug == current %} aria-current="page"{% endif %}>{{ item.name }}</a></li>
+    {% endfor %}
+</ul>

@@ -1,4 +1,6 @@
+import json
 from functools import wraps
+from pathlib import Path
 
 from django.shortcuts import render, redirect
 from music_recommendationapp.models import FreeSong
@@ -6,10 +8,42 @@ from music_recommendationapp.forms import ContactForm
 from .models import *
 from django.contrib.auth.hashers import make_password
 from .passwords import find_account
+from django.conf import settings
+from django.http import Http404
+from django.utils.text import slugify
 
 def index(request):
     albums = FreeAlbum.objects.annotate(song_count=Count("freesong")).filter(song_count__gt=0).order_by("-id")[:8]
-    return render(request, 'index.html', {"albums": albums})
+    return render(request, 'index.html', {"albums": albums, **new_song_menu()})
+
+def read_new_songs():
+    """This year's Indian songs by category, saved by "manage.py update_new_songs"."""
+    try:
+        return json.loads(Path(settings.BASE_DIR, "new_songs.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"year": "", "categories": {}}
+
+def new_song_menu(saved=None):
+    saved = saved or read_new_songs()
+    return {"new_year": saved["year"],
+            "new_categories": [{"name": name, "slug": slugify(name)} for name in saved["categories"]]}
+
+def new_songs(request, category=None):
+    saved = read_new_songs()
+    names = {slugify(name): name for name in saved["categories"]}
+    if not names:
+        raise Http404
+    category = category or next(iter(names))
+    if category not in names:
+        raise Http404
+    songs = saved["categories"][names[category]]
+    for song in songs:
+        song["search"] = f"{song['title']} {song['singer']}"
+    queue = [{"id": s["id"], "title": s["title"], "singer": s["singer"], "file": s["preview"], "cover": s["cover"]}
+             for s in songs]
+    return render(request, "new_songs.html", {
+        "heading": f"New {names[category]} songs of {saved['year']}", "songs": songs, "queue": queue,
+        "current": category, **new_song_menu(saved)})
 
 def about(request):
     return render(request, 'about.html', {})
@@ -550,7 +584,7 @@ def customer_home(request):
         if (item.song_type, item.song_id) not in seen and len(recent) < 5:
             seen.add((item.song_type, item.song_id))
             recent.append(item)
-    return render(request, "customer_home.html", {
+    return render(request, "customer_home.html", {**new_song_menu(),
         "customer": customer, "recent": recent, "subscribed": has_active_subscription(request),
         "free_albums": FreeAlbum.objects.annotate(song_count=Count("freesong")).filter(song_count__gt=0).order_by("-id")[:4],
         "premium_albums": Album.objects.annotate(song_count=Count("song")).filter(song_count__gt=0).order_by("-id")[:4],

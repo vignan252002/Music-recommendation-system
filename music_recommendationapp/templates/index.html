@@ -13,6 +13,14 @@
 </section>
 
 <main class="tm-wrap tm-section" id="about">
+    {% if new_categories %}
+    <section class="tm-new">
+        <h2>New Indian songs of {{ new_year }}</h2>
+        <p>Pick a category to hear short previews.</p>
+        {% include '_new_song_categories.html' %}
+    </section>
+    {% endif %}
+
     <h2>Free albums</h2>
     {% if albums %}
     {% include '_album_grid.html' with kind='free' %}

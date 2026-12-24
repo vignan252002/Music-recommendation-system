@@ -118,6 +118,14 @@ a:hover { color: var(--text); }
 .tm-playing .tm-song.current .tm-num i { visibility: hidden; }
 @keyframes tm-beat { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
 
+.tm-song.has-cover { grid-template-columns: 34px 52px minmax(0, 1fr); }
+.tm-song img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: var(--panel); }
+.tm-new { margin-bottom: 56px; }
+.tm-tabs { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 0 0 24px; }
+.tm-tabs a, .tm-tabs a:hover { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font-weight: 600; }
+.tm-tabs a:hover { border-color: var(--accent); }
+.tm-tabs a[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
 /* Player */
 .tm-player { position: fixed; z-index: 900; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr) 140px; gap: 24px; align-items: center; padding: 12px max(20px, env(safe-area-inset-left)) calc(12px + env(safe-area-inset-bottom)); }
 .tm-now { display: flex; gap: 14px; align-items: center; min-width: 0; }

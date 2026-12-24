@@ -10,6 +10,7 @@ A Django web app that suggests songs from a listener's history, saved keywords a
   - by saved keywords, matched with TF-IDF and cosine similarity
   - by mood, using DeepFace to detect emotion from a webcam image
 - **Music:** a player with a song queue, free and premium albums, search, playlists, listening history and subscription plans
+- **New Indian songs:** this year's releases by category, with official previews
 - **Admin area:** manage customers, albums, songs, categories and plans
 
 ## Built with
@@ -61,6 +62,14 @@ Sign in at `/admin_login/`.
 2. Add songs as MP3, M4A, WAV or OGG files, up to 30 MB each. A new category is saved when you type it.
 
 Visitors can play free albums without an account. Premium albums need a plan. Only add songs you own or that are free to share.
+
+### Refresh the new Indian songs page
+
+```
+python manage.py update_new_songs
+```
+
+This saves a list of this year's Indian songs by category in `new_songs.json`. The page plays the short official previews from the iTunes Search API and links to the full songs. No song files are copied.
 
 ### Upgrading an older database
 

@@ -19,6 +19,14 @@
     </section>
     {% endif %}
 
+    {% if new_categories %}
+    <section class="tm-section">
+        <h2>New Indian songs of {{ new_year }}</h2>
+        <p>Pick a category to hear short previews.</p>
+        {% include '_new_song_categories.html' %}
+    </section>
+    {% endif %}
+
     <section class="tm-section">
         <h2>Free albums <a href="{% url 'customer_view_free_album' %}">See all</a></h2>
         {% if free_albums %}

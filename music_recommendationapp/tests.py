@@ -1,6 +1,7 @@
 import tempfile
 from datetime import timedelta
 from io import BytesIO, StringIO
+from unittest.mock import patch
 
 from django.contrib.auth.hashers import check_password
 from django.core import mail
@@ -11,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
+from .management.commands.update_new_songs import choose
 from .media import serve_media
 from .models import (
     Admin, Album, Category, Customer, CustomerListenHistory, FreeAlbum, FreeSong, Keyword, Song, Subscribers,
@@ -306,6 +308,29 @@ class MusicTests(TestCase):
             arrow = page.split('class="tm-back"')[1].split(">")[0]
             self.assertIn(f'href="{reverse("index")}"', arrow)
             self.assertEqual(" hidden" in arrow, name == "index", name)
+    def test_new_songs_are_listed_by_category(self):
+        saved = {"year": "2026", "categories": {name: [{
+            "id": 1, "title": name + " song", "singer": "Singer", "released": "2026-01-02", "link": "https://example.com/a",
+            "preview": "https://example.com/a.m4a", "cover": "https://example.com/a.jpg"}] for name in ("Telugu", "Indian Pop")}}
+        with patch("music_recommendationapp.views.read_new_songs", return_value=saved):
+            self.assertContains(self.client.get(reverse("index")), reverse("new_songs", args=["indian-pop"]))
+            self.assertContains(self.client.get(reverse("new_songs")), "Telugu song")
+            page = self.client.get(reverse("new_songs", args=["indian-pop"]))
+            self.assertContains(page, "Indian Pop song")
+            self.assertNotContains(page, "Telugu song")
+            self.assertEqual(self.client.get(reverse("new_songs", args=["french"])).status_code, 404)
+        with patch("music_recommendationapp.views.read_new_songs", return_value={"year": "", "categories": {}}):
+            self.assertEqual(self.client.get(reverse("index")).status_code, 200)
+            self.assertEqual(self.client.get(reverse("new_songs")).status_code, 404)
+
+    def test_new_song_list_leaves_out_old_foreign_and_remixed_songs(self):
+        def song(number, name, released="2026-05-01T00:00:00Z", genre="Telugu"):
+            return {"trackId": number, "trackName": name, "artistName": "Singer", "artistId": 1, "releaseDate": released,
+                    "primaryGenreName": genre, "collectionName": name, "previewUrl": "p", "trackViewUrl": "v", "artworkUrl100": "c"}
+        songs = [song(1, "Fresh"), song(2, "Hit"), song(3, "Hit", "2014-05-01T00:00:00Z"), song(4, "Dream (Lofi)"),
+                 song(5, "Pop Star", genre="K-Pop"), song(6, "Tomorrow", "2026-12-30T00:00:00Z")]
+        chosen = choose([], songs, "2026", "2026-12-24")
+        self.assertEqual({k: [s["title"] for s in v] for k, v in chosen.items()}, {"Telugu": ["Fresh"]})
     def test_missing_music_is_not_found(self):
         self.sign_in("admin@example.com", "admin_email")
         self.sign_in()
