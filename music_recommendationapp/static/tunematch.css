@@ -35,6 +35,10 @@ a:hover { color: var(--text); }
 .header-area .musica-main-menu { background: none; }
 .header-area .is-sticky .musica-main-menu { background: var(--bg); }
 .classy-navbar .tm-brand, .classy-navbar .tm-brand:hover { color: var(--text) !important; font-size: 26px !important; font-weight: 800 !important; letter-spacing: -.02em; }
+.tm-lead { display: flex; align-items: center; gap: 12px; }
+.classy-navbar .tm-back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+.classy-navbar .tm-back[hidden] { display: none; }
+.classy-navbar .tm-back:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .classynav > ul > li > a { font-size: 15px !important; font-weight: 600 !important; color: var(--text) !important; }
 .classynav > ul > li > a:hover, .classynav ul li ul li a:hover { color: var(--accent) !important; }
 .classynav ul li .dropdown li a { font-size: 15px !important; font-weight: 500 !important; color: var(--text) !important; background: transparent !important; border: 0 !important; }

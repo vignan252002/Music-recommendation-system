@@ -17,7 +17,14 @@
             <div class="classy-nav-container breakpoint-off">
                 <div class="container-fluid">
                     <nav class="classy-navbar justify-content-between" id="musicaNav">
-                        <a class="tm-brand" href="{% if request.session.email %}{% url 'customer_home' %}{% else %}{% url 'index' %}{% endif %}">TuneMatch</a>
+                        <div class="tm-lead">
+                            {% if request.session.email %}
+                            {% url 'customer_home' as home %}{% include '_back.html' with area='customer' %}
+                            {% else %}
+                            {% url 'index' as home %}{% include '_back.html' with area='visitor' %}
+                            {% endif %}
+                            <a class="tm-brand" href="{% if request.session.email %}{% url 'customer_home' %}{% else %}{% url 'index' %}{% endif %}">TuneMatch</a>
+                        </div>
                         <div class="classy-navbar-toggler">
                             <span class="navbarToggler"><span></span><span></span><span></span></span>
                         </div>

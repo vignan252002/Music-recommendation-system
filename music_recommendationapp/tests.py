@@ -300,6 +300,12 @@ class MusicTests(TestCase):
                 page = self.client.get(reverse("customer_view_free_album"), {"q": text})
                 (self.assertContains if found else self.assertNotContains)(page, "Morning")
 
+    def test_back_arrow_shows_everywhere_but_home(self):
+        for name in ("index", "customer_view_free_album", "customer_login", "about"):
+            page = self.client.get(reverse(name)).content.decode()
+            arrow = page.split('class="tm-back"')[1].split(">")[0]
+            self.assertIn(f'href="{reverse("index")}"', arrow)
+            self.assertEqual(" hidden" in arrow, name == "index", name)
     def test_missing_music_is_not_found(self):
         self.sign_in("admin@example.com", "admin_email")
         self.sign_in()
