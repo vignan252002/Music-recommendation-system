@@ -163,6 +163,13 @@ a:hover { color: var(--text); }
 .tm-note.error, .tm-note.warning { border-color: var(--accent); }
 #file-check:empty, #uploading:empty { display: none; }
 
+.tm-check { display: flex; gap: 12px; align-items: flex-start; margin: 4px 0 24px; font-weight: 500; cursor: pointer; }
+.tm-check input { flex: none; width: 22px; height: 22px; margin-top: 1px; accent-color: var(--accent); }
+.tm-check a, .tm-text a { color: var(--accent) !important; text-decoration: underline; text-underline-offset: 3px; }
+.tm-text h2 { font-size: 22px; margin: 36px 0 10px; }
+.tm-text ul { padding-left: 22px; margin: 0; list-style: disc; }
+.tm-text li { margin-bottom: 8px; list-style: disc; }
+
 /* Lists */
 .tm-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 0; }
 .tm-counts a, .tm-chips a { display: block; background: var(--panel); border-radius: 12px; padding: 20px; color: var(--muted); font-weight: 600; }

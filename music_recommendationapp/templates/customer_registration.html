@@ -72,22 +72,8 @@
                                 </div>
                                 <div class="col-md-8">
                                     <div class="form-group">
-                                        <label class="label" for="address">Address</label>
-                                        <input type="text" class="form-control" name="address" id="address" placeholder="Address" required>
-                                    </div>
-                                </div>
-                                <div class="col-md-8">
-                                    <div class="form-group">
                                         <label class="label" for="city">City</label>
                                         <input type="text" class="form-control" name="city" id="city" placeholder="City" required>
-                                    </div>
-                                </div>
-                                <div class="col-md-8">
-                                    <div class="form-group">
-                                        <label class="label" for="pincode">Pincode</label>
-                                        <input type="text" class="form-control" name="pincode" id="pincode" placeholder="Pincode"
-                                               pattern="[1-9][0-9]{5}"
-                                               title="Please enter a valid 6-digit Indian PIN code" required>
                                     </div>
                                 </div>
                                 <div class="col-md-8">
@@ -95,6 +81,12 @@
                                         <label class="label" for="password">Password</label>
                                         <input type="password" class="form-control" name="password" id="password" placeholder="Password" required>
                                     </div>
+                                </div>
+                                <div class="col-md-12">
+                                    <label class="tm-check">
+                                        <input type="checkbox" name="adult" required>
+                                        <span>I am 18 or older, and I have read the <a href="{% url 'privacy' %}" target="_blank">privacy page</a>.</span>
+                                    </label>
                                 </div>
                                 <div class="col-md-12">
                                     <div class="form-group">

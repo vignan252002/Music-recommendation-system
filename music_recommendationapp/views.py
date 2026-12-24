@@ -48,6 +48,9 @@ def new_songs(request, category=None):
 def about(request):
     return render(request, 'about.html', {})
 
+def privacy(request):
+    return render(request, 'privacy.html', {"heading": "Privacy"})
+
 def contact(request):
     msg = ""
     form = ContactForm()
@@ -464,6 +467,7 @@ def customer_registration(request):
                 try:
                     customer = form.save(commit=False)
                     customer.password = make_password(form.cleaned_data['password'])
+                    customer.adult_confirmed_at = timezone.now()
                     customer.save()
                     subject = 'Registration Successful'
                     message = 'Welcome! Thank you for registering. Your account has been successfully created.'
@@ -477,6 +481,8 @@ def customer_registration(request):
                 except Exception as e:
                     print(e)
                     return render(request, 'customer_registration.html', {"msg": "Registration Not Successful"})
+            problem = next(iter(form.errors.values()))[0]
+            return render(request, 'customer_registration.html', {"msg": problem})
     return render(request, "customer_registration.html", {})
 
 

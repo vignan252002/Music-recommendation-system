@@ -11,6 +11,7 @@ A Django web app that suggests songs from a listener's history, saved keywords a
   - by mood, using DeepFace to detect emotion from a webcam image
 - **Music:** a player with a song queue, free and premium albums, search, playlists, listening history and subscription plans
 - **New Indian songs:** this year's releases by category, with official previews
+- **Privacy:** sign-up is for adults and asks only for needed details, a privacy page says what is saved, and fonts are stored on the site
 - **Admin area:** manage customers, albums, songs, categories and plans
 
 ## Built with

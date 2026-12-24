@@ -9,15 +9,17 @@ MAX_SONG_MB = 30
 
 
 class CustomerForm(forms.ModelForm):
+    adult = forms.BooleanField(error_messages={
+        "required": "You must be 18 or older to register. You can still play the free music without an account."})
+
     class Meta:
         model = Customer
-        exclude=['status']
-
+        fields = ["fullname", "email", "password", "mobile", "city"]
 
 class CustomerProfileForm(forms.ModelForm):
     class Meta:
         model = Customer
-        exclude = ['status', 'password', 'email']
+        fields = ["fullname", "mobile", "city"]
 
 class ContactForm(forms.ModelForm):
     class Meta:

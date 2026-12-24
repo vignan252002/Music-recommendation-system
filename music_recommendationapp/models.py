@@ -9,10 +9,11 @@ class Customer(models.Model):
     email = models.EmailField()
     password = models.CharField(max_length=100)
     mobile = models.BigIntegerField()
-    address = models.TextField()
+    address = models.TextField(blank=True, default="")  # no longer asked for
     city = models.CharField(max_length=100)
-    pincode = models.IntegerField()
+    pincode = models.IntegerField(null=True, blank=True)  # no longer asked for
     status = models.CharField(max_length=50, default="pending", null=True)
+    adult_confirmed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'Customer'

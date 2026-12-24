@@ -1,6 +1,7 @@
 import tempfile
 from datetime import timedelta
 from io import BytesIO, StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth.hashers import check_password
@@ -36,10 +37,29 @@ class PasswordTests(TestCase):
         session.save()
 
     def test_registration_stores_a_hash(self):
-        self.client.post(reverse("customer_registration"), DETAILS)
+        self.client.post(reverse("customer_registration"), {**DETAILS, "adult": "on"})
         customer = Customer.objects.get()
         self.assertNotEqual(customer.password, DETAILS["password"])
         self.assertTrue(check_password(DETAILS["password"], customer.password))
+
+    def test_registration_needs_an_adult_and_skips_the_address(self):
+        page = self.client.post(reverse("customer_registration"), DETAILS)
+        self.assertContains(page, "18 or older to register")
+        self.assertFalse(Customer.objects.exists())
+        self.client.post(reverse("customer_registration"), {**DETAILS, "adult": "on"})
+        customer = Customer.objects.get()
+        self.assertIsNotNone(customer.adult_confirmed_at)
+        self.assertEqual((customer.address, customer.pincode), ("", None))
+
+    def test_pages_do_not_load_google_fonts(self):
+        page = self.client.get(reverse("customer_registration"))
+        self.assertContains(page, reverse("privacy"))
+        self.assertEqual(self.client.get(reverse("privacy")).status_code, 200)
+        folder = Path(__file__).parent
+        for file in [*folder.glob("templates/*.html"), *folder.glob("static/*.css")]:
+            self.assertNotIn("fonts.googleapis", file.read_text(encoding="utf-8"), file.name)
+        style = (folder / "static/style.css").read_text(encoding="utf-8")
+        self.assertLess(style.rindex("@import"), style.index("@font-face"), "Browsers skip an @import after other rules")
 
     def test_old_plain_text_password_is_hashed_at_login(self):
         customer = self.make_customer()

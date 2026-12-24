@@ -17,6 +17,7 @@ urlpatterns = [
     path('', views.index, name="index"),
     path('about', views.about, name="about"),
     path('contact', views.contact, name="contact"),
+    path('privacy', views.privacy, name="privacy"),
     path('new_songs/', views.new_songs, name='new_songs'),
     path('new_songs/<slug:category>/', views.new_songs, name='new_songs'),
     path('play_song/<int:id>', views.play_song, name='play_song'),
