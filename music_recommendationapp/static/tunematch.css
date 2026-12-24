@@ -246,6 +246,37 @@ a:hover { color: var(--text); }
   .tm-btn:active, .tm-controls #toggle:active { transform: scale(.95); }
 }
 
+/* Moving effects. People who turn off animations on their device do not get these. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Pages fade into each other */
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
+
+  /* Albums and songs arrive one after another */
+  .tm-grid li, .tm-songs li { animation: tm-arrive .4s ease-out backwards; animation-delay: .28s; }
+  .tm-grid li:nth-child(1), .tm-songs li:nth-child(1) { animation-delay: 0s; }
+  .tm-grid li:nth-child(2), .tm-songs li:nth-child(2) { animation-delay: .04s; }
+  .tm-grid li:nth-child(3), .tm-songs li:nth-child(3) { animation-delay: .08s; }
+  .tm-grid li:nth-child(4), .tm-songs li:nth-child(4) { animation-delay: .12s; }
+  .tm-grid li:nth-child(5), .tm-songs li:nth-child(5) { animation-delay: .16s; }
+  .tm-grid li:nth-child(6), .tm-songs li:nth-child(6) { animation-delay: .2s; }
+  .tm-grid li:nth-child(7), .tm-songs li:nth-child(7) { animation-delay: .24s; }
+
+  /* A light runs along the player while music plays */
+  .tm-player::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--accent), var(--premium), transparent) 0 0 / 40% 100% no-repeat; opacity: 0; transition: opacity .4s; }
+  .tm-player.playing::before { opacity: 1; animation: tm-run 4s linear infinite; }
+
+  /* The new song slides into the player */
+  .tm-now.changed img, .tm-now.changed > span { animation: tm-arrive .35s ease-out; }
+
+  /* Slow stage light behind the home page heading */
+  .tm-hero { overflow: hidden; }
+  .tm-hero::after { content: ""; position: absolute; z-index: -1; width: 70%; aspect-ratio: 1; right: -10%; top: -40%; pointer-events: none; background: radial-gradient(closest-side, rgba(255, 107, 107, .38), transparent); animation: tm-drift 14s ease-in-out infinite alternate; }
+}
+@keyframes tm-arrive { from { opacity: 0; transform: translateY(12px); } }
+@keyframes tm-run { from { background-position: -70% 0; } to { background-position: 170% 0; } }
+@keyframes tm-drift { to { transform: translate(-45%, 25%) scale(1.2); } }
+
 @media (max-width: 1000px) {
   .tm-player { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; }
   .tm-time { grid-column: 1 / -1; order: 3; }

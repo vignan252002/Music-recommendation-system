@@ -42,7 +42,14 @@
         });
     }
 
-    function playSong(index) { load(index); play(); }
+    function playSong(index) {
+        load(index);
+        const now = bar.querySelector('.tm-now');
+        now.classList.remove('changed');
+        void now.offsetWidth;  // lets the slide-in effect start again
+        now.classList.add('changed');
+        play();
+    }
 
     function failed() { loading(false); $('now-singer').textContent = 'This song could not be played.'; }
 
